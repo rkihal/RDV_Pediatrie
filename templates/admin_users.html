@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}Gestion des utilisateurs — Cabinet Pédiatrique{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h2><i class="fa-solid fa-users-gear"></i> Gestion des utilisateurs</h2>
+        <button class="btn btn-primary" onclick="openModal('addUserModal')">
+            <i class="fa-solid fa-user-plus"></i> Nouvel utilisateur
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Identifiant</th>
+                        <th>Nom complet</th>
+                        <th>Rôle</th>
+                        <th>Créé le</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td><strong>{{ user.username }}</strong></td>
+                        <td>{{ user.full_name or '—' }}</td>
+                        <td>
+                            <span class="badge badge-role-{{ user.role.name }}">{{ user.role.name }}</span>
+                        </td>
+                        <td>{{ user.created_at.strftime('%d/%m/%Y') }}</td>
+                        <td class="actions-cell">
+                            <button class="btn btn-sm btn-warning"
+                                    onclick="openEditUserModal({{ user.id }})"
+                                    title="Modifier">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            {% if user.id != current_user.id %}
+                            <form method="POST" action="{{ url_for('main.delete_user', user_id=user.id) }}"
+                                  style="display:inline;"
+                                  onsubmit="return confirm('Supprimer l\'utilisateur {{ user.username }} ?')">
+                                <button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Add User Modal -->
+<div id="addUserModal" class="modal">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <h4><i class="fa-solid fa-user-plus"></i> Nouvel utilisateur</h4>
+            <button onclick="closeModal('addUserModal')" class="modal-close">×</button>
+        </div>
+        <form method="POST" action="{{ url_for('main.add_user') }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Identifiant *</label>
+                    <input type="text" name="username" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Nom complet</label>
+                    <input type="text" name="full_name" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Mot de passe *</label>
+                    <input type="password" name="password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Rôle *</label>
+                    <select name="role_id" class="form-control" required>
+                        {% for role in roles %}
+                        <option value="{{ role.id }}">{{ role.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('addUserModal')" class="btn btn-outline">Annuler</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Créer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit User Modal -->
+<div id="editUserModal" class="modal">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <h4><i class="fa-solid fa-pen"></i> Modifier l'utilisateur</h4>
+            <button onclick="closeModal('editUserModal')" class="modal-close">×</button>
+        </div>
+        <form id="editUserForm" method="POST" action="">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Nom complet</label>
+                    <input type="text" name="full_name" id="edit-user-full_name" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Nouveau mot de passe <small>(laisser vide pour ne pas changer)</small></label>
+                    <input type="password" name="password" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Rôle *</label>
+                    <select name="role_id" id="edit-user-role_id" class="form-control" required>
+                        {% for role in roles %}
+                        <option value="{{ role.id }}">{{ role.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('editUserModal')" class="btn btn-outline">Annuler</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Mettre à jour</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditUserModal(userId) {
+    fetch('/admin/users/' + userId + '/json')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('editUserForm').action = '/admin/users/' + userId + '/edit';
+            document.getElementById('edit-user-full_name').value = data.full_name || '';
+            document.getElementById('edit-user-role_id').value = data.role_id;
+            openModal('editUserModal');
+        });
+}
+</script>
+{% endblock %}

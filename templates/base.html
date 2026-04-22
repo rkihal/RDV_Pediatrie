@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cabinet Pédiatrique{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+          integrity="sha512-Avb2QiuDEEvB4bZJYdft2mNjVShBftLdPG8FJ0V7irTLQ8Uo0qcPxh4Plq7G5tGm0rU+1SPhVotteLpBERwOg=="
+          crossorigin="anonymous" referrerpolicy="no-referrer">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<nav class="navbar">
+    <div class="nav-brand">
+        <i class="fa-solid fa-stethoscope"></i>
+        <span>Cabinet Pédiatrique</span>
+    </div>
+    <div class="nav-links">
+        <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-house"></i> Tableau de bord
+        </a>
+        {% if current_user.role.name == 'admin' %}
+        <a href="{{ url_for('main.admin_users') }}" class="nav-link {% if request.endpoint == 'main.admin_users' %}active{% endif %}">
+            <i class="fa-solid fa-users-gear"></i> Utilisateurs
+        </a>
+        {% endif %}
+    </div>
+    <div class="nav-user">
+        <span class="user-info">
+            <i class="fa-solid fa-circle-user"></i>
+            {{ current_user.full_name or current_user.username }}
+            <span class="badge badge-role-{{ current_user.role.name }}">{{ current_user.role.name }}</span>
+        </span>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline">
+            <i class="fa-solid fa-right-from-bracket"></i> Déconnexion
+        </a>
+    </div>
+</nav>
+{% endif %}
+
+<main class="main-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+            <i class="fa-solid {% if category == 'success' %}fa-check-circle{% elif category == 'danger' %}fa-exclamation-circle{% else %}fa-info-circle{% endif %}"></i>
+            {{ message }}
+            <button class="alert-close" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<script>
+// Auto-dismiss alerts after 4s
+document.querySelectorAll('.alert').forEach(function(el) {
+    setTimeout(function() { el.remove(); }, 4000);
+});
+
+// Modal helpers
+function openModal(id) {
+    document.getElementById(id).style.display = 'flex';
+}
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+}
+window.onclick = function(e) {
+    document.querySelectorAll('.modal').forEach(function(m) {
+        if (e.target === m) m.style.display = 'none';
+    });
+};
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>
