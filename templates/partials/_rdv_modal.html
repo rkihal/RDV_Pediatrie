@@ -1,0 +1,85 @@
+{# Requires: can_manage_rdv #}
+{% if can_manage_rdv %}
+<div id="addRdvModal" class="modal">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+            <h4><i class="fa-solid fa-calendar-plus"></i> Nouveau rendez-vous</h4>
+            <button onclick="closeModal('addRdvModal')" class="modal-close">×</button>
+        </div>
+        <form method="POST" action="{{ url_for('main.add_rdv') }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Patient *</label>
+                    <div class="autocomplete" id="rdv-patient-autocomplete">
+                        <input type="text"
+                               id="rdv-patient-search"
+                               class="form-control"
+                               placeholder="Rechercher un patient (nom, prénom, téléphone)..."
+                               autocomplete="off"
+                               required>
+                        <input type="hidden" name="patient_id" id="rdv-patient-id">
+                        <ul class="autocomplete-list" id="rdv-patient-results" role="listbox"></ul>
+                    </div>
+                </div>
+                {% if current_user.role.name == 'medecin' %}
+                {# Médecins create RDVs for themselves; medecin_id is set server-side. #}
+                {% else %}
+                <div class="form-group">
+                    <label>Médecin *</label>
+                    <select name="medecin_id" class="form-control" required>
+                        <option value="">Sélectionner un médecin...</option>
+                        {% for m in medecins %}
+                        <option value="{{ m.id }}">{{ m.full_name or m.username }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if not medecins %}
+                    <small class="form-help text-warning">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        Aucun médecin enregistré. Ajoutez-en un depuis « Utilisateurs ».
+                    </small>
+                    {% endif %}
+                </div>
+                {% endif %}
+                <div class="form-group">
+                    <label>Date et heure *</label>
+                    <input type="datetime-local" name="date_rdv" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>Motif</label>
+                    <input type="text" name="motif" class="form-control" placeholder="Ex: Consultation, Vaccin...">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea name="notes" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" onclick="closeModal('addRdvModal')" class="btn btn-outline">Annuler</button>
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openRdvModal(patientId, patientName) {
+    openModal('addRdvModal');
+    const idInput = document.getElementById('rdv-patient-id');
+    const searchInput = document.getElementById('rdv-patient-search');
+    if (idInput && searchInput && patientId) {
+        idInput.value = patientId;
+        searchInput.value = patientName || '';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    attachPatientAutocomplete({
+        wrapId: 'rdv-patient-autocomplete',
+        inputId: 'rdv-patient-search',
+        hiddenId: 'rdv-patient-id',
+        listId: 'rdv-patient-results',
+        requireSelection: true,
+    });
+});
+</script>
+{% endif %}

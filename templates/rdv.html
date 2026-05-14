@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% block title %}Rendez-vous — Cabinet Pédiatrique{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <div class="page-header">
+        <h2><i class="fa-solid fa-calendar-days"></i> Rendez-vous</h2>
+        <div class="page-actions">
+            {% if can_manage_rdv %}
+            <button class="btn btn-primary btn-sm" onclick="openModal('addRdvModal')">
+                <i class="fa-solid fa-calendar-plus"></i> Nouveau RDV
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Filters with patient autocomplete -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-filter"></i> Filtres</h3>
+        </div>
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('main.rdv_list') }}" id="rdv-filter-form">
+                <div class="filters-grid">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label><i class="fa-solid fa-magnifying-glass"></i> Patient</label>
+                        <div class="autocomplete" id="rdv-filter-autocomplete">
+                            <input type="text"
+                                   id="rdv-filter-search"
+                                   class="form-control"
+                                   placeholder="Rechercher un patient..."
+                                   autocomplete="off"
+                                   value="{% if selected_patient %}{{ selected_patient.nom }} {{ selected_patient.prenom or '' }}{% endif %}">
+                            <input type="hidden" name="patient_id" id="rdv-filter-id" value="{{ filters.patient_id }}">
+                            <ul class="autocomplete-list" id="rdv-filter-results" role="listbox"></ul>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Date début</label>
+                        <input type="date" name="date_from" class="form-control" value="{{ filters.date_from }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Date fin</label>
+                        <input type="date" name="date_to" class="form-control" value="{{ filters.date_to }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Statut</label>
+                        <select name="status" class="form-control">
+                            <option value="">Tous</option>
+                            <option value="upcoming"  {% if filters.status == 'upcoming' %}selected{% endif %}>À venir</option>
+                            <option value="fulfilled" {% if filters.status == 'fulfilled' %}selected{% endif %}>Honorés</option>
+                            <option value="cancelled" {% if filters.status == 'cancelled' %}selected{% endif %}>Annulés</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Filtrer</button>
+                    <a href="{{ url_for('main.rdv_list') }}" class="btn btn-outline"><i class="fa-solid fa-rotate-left"></i> Réinitialiser</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- RDV Table -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-list"></i> Rendez-vous ({{ rdvs|length }})</h3>
+        </div>
+        <div class="card-body p-0">
+            {% if rdvs %}
+            <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date / Heure</th>
+                        <th>Patient</th>
+                        {% if not is_medecin_user %}<th>Médecin</th>{% endif %}
+                        <th>Motif</th>
+                        <th>Notes</th>
+                        {% if can_manage_rdv %}<th>Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rdv in rdvs %}
+                    <tr class="{% if rdv.fulfilled %}rdv-fulfilled{% elif rdv.cancelled %}rdv-cancelled{% endif %}">
+                        <td><strong>{{ rdv.date_rdv.strftime('%d/%m/%Y %H:%M') }}</strong></td>
+                        <td>
+                            {{ rdv.patient.nom }} {{ rdv.patient.prenom }}
+                            {% if rdv.patient.serieux == 'non sérieux' %}
+                            <span class="badge badge-orange" title="Patient marqué non sérieux">⚡</span>
+                            {% endif %}
+                            {% if rdv.patient.paiement == 'impayé' and can_view_paiement %}
+                            <span class="badge badge-red" title="Paiement en attente">⚠ Impayé</span>
+                            {% endif %}
+                            {% if rdv.fulfilled %}
+                            <span class="badge badge-green" title="Honoré le {{ rdv.fulfilled_at.strftime('%d/%m/%Y %H:%M') if rdv.fulfilled_at else '' }}">
+                                <i class="fa-solid fa-check"></i> Honoré
+                            </span>
+                            {% elif rdv.cancelled %}
+                            <span class="badge badge-red" title="Annulé le {{ rdv.cancelled_at.strftime('%d/%m/%Y %H:%M') if rdv.cancelled_at else '' }}">
+                                <i class="fa-solid fa-ban"></i> Annulé
+                            </span>
+                            {% endif %}
+                        </td>
+                        {% if not is_medecin_user %}
+                        <td>
+                            {% if rdv.medecin %}
+                            <i class="fa-solid fa-user-doctor"></i>
+                            {{ rdv.medecin.full_name or rdv.medecin.username }}
+                            {% else %}<span class="text-muted">—</span>{% endif %}
+                        </td>
+                        {% endif %}
+                        <td>{{ rdv.motif or '—' }}</td>
+                        <td>{{ rdv.notes or '—' }}</td>
+                        {% if can_manage_rdv %}
+                        <td class="actions-cell">
+                            <form method="POST" action="{{ url_for('main.toggle_rdv_fulfilled', rdv_id=rdv.id) }}">
+                                <button type="submit"
+                                        class="btn btn-sm {% if rdv.fulfilled %}btn-outline{% else %}btn-success{% endif %}"
+                                        title="{% if rdv.fulfilled %}Annuler l'honoré{% else %}Marquer comme honoré{% endif %}">
+                                    <i class="fa-solid {% if rdv.fulfilled %}fa-rotate-left{% else %}fa-check{% endif %}"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('main.toggle_rdv_cancelled', rdv_id=rdv.id) }}">
+                                <button type="submit"
+                                        class="btn btn-sm {% if rdv.cancelled %}btn-outline{% else %}btn-danger{% endif %}"
+                                        title="{% if rdv.cancelled %}Réactiver le RDV{% else %}Annuler le RDV{% endif %}">
+                                    <i class="fa-solid {% if rdv.cancelled %}fa-rotate-left{% else %}fa-ban{% endif %}"></i>
+                                </button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-calendar-xmark"></i>
+                <p>Aucun rendez-vous trouvé.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% include 'partials/_rdv_modal.html' %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('rdv-filter-search');
+    const hidden = document.getElementById('rdv-filter-id');
+
+    attachPatientAutocomplete({
+        wrapId: 'rdv-filter-autocomplete',
+        inputId: 'rdv-filter-search',
+        hiddenId: 'rdv-filter-id',
+        listId: 'rdv-filter-results',
+        onSelect: function () {
+            document.getElementById('rdv-filter-form').submit();
+        },
+    });
+
+    // Clearing the field clears the filter (so submitting drops the patient_id)
+    input.addEventListener('input', function () {
+        if (!input.value.trim()) hidden.value = '';
+    });
+});
+</script>
+{% endblock %}

@@ -6,117 +6,52 @@
 
     <!-- Stats Cards -->
     <div class="stats-grid">
-        <div class="stat-card stat-blue">
+        <a href="{{ url_for('main.patients_list') }}" class="stat-card stat-blue">
             <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
             <div class="stat-body">
                 <div class="stat-value">{{ total_patients }}</div>
                 <div class="stat-label">Total Patients</div>
             </div>
-        </div>
-        <div class="stat-card stat-green">
+        </a>
+        <a href="{{ url_for('main.rdv_list') }}" class="stat-card stat-green">
             <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
             <div class="stat-body">
                 <div class="stat-value">{{ rdv_today }}</div>
                 <div class="stat-label">RDV aujourd'hui</div>
             </div>
-        </div>
-        <div class="stat-card stat-red">
+        </a>
+        <a href="{{ url_for('main.patients_list', statut='blacklisté') }}" class="stat-card stat-red">
             <div class="stat-icon"><i class="fa-solid fa-ban"></i></div>
             <div class="stat-body">
                 <div class="stat-value">{{ blacklisted }}</div>
                 <div class="stat-label">Blacklistés</div>
             </div>
-        </div>
+        </a>
         {% if can_view_paiement %}
-        <div class="stat-card stat-orange">
+        <a href="{{ url_for('main.patients_list', paiement='impayé') }}" class="stat-card stat-orange">
             <div class="stat-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
             <div class="stat-body">
                 <div class="stat-value">{{ unpaid }}</div>
                 <div class="stat-label">Impayés</div>
             </div>
-        </div>
+        </a>
         {% endif %}
-        <div class="stat-card stat-purple">
+        <a href="{{ url_for('main.patients_list', serieux='non sérieux') }}" class="stat-card stat-purple">
             <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
             <div class="stat-body">
                 <div class="stat-value">{{ non_serieux }}</div>
                 <div class="stat-label">Non sérieux</div>
             </div>
-        </div>
+        </a>
     </div>
 
-    <!-- Filters -->
+    <!-- 14-day RDV trend -->
     <div class="card">
         <div class="card-header">
-            <h3><i class="fa-solid fa-filter"></i> Filtres</h3>
-            <button class="btn btn-sm btn-outline" onclick="toggleFilters()">
-                <i class="fa-solid fa-chevron-down" id="filter-chevron"></i>
-            </button>
+            <h3><i class="fa-solid fa-chart-line"></i> Tendance — 14 derniers jours</h3>
         </div>
-        <div id="filter-panel" class="card-body">
-            <form method="GET" action="{{ url_for('main.dashboard') }}">
-                <div class="filters-grid">
-                    <div class="form-group">
-                        <label>Nom / Prénom</label>
-                        <input type="text" name="nom" class="form-control" value="{{ filters.nom }}" placeholder="Recherche...">
-                    </div>
-                    <div class="form-group">
-                        <label>Âge min</label>
-                        <input type="number" name="age_min" class="form-control" value="{{ filters.age_min }}" min="0" max="120">
-                    </div>
-                    <div class="form-group">
-                        <label>Âge max</label>
-                        <input type="number" name="age_max" class="form-control" value="{{ filters.age_max }}" min="0" max="120">
-                    </div>
-                    <div class="form-group">
-                        <label>Statut</label>
-                        <select name="statut" class="form-control">
-                            <option value="">Tous</option>
-                            <option value="actif" {% if filters.statut == 'actif' %}selected{% endif %}>Actif</option>
-                            <option value="blacklisté" {% if filters.statut == 'blacklisté' %}selected{% endif %}>Blacklisté</option>
-                            <option value="en attente" {% if filters.statut == 'en attente' %}selected{% endif %}>En attente</option>
-                        </select>
-                    </div>
-                    {% if can_view_paiement %}
-                    <div class="form-group">
-                        <label>Paiement</label>
-                        <select name="paiement" class="form-control">
-                            <option value="">Tous</option>
-                            <option value="payé" {% if filters.paiement == 'payé' %}selected{% endif %}>Payé</option>
-                            <option value="impayé" {% if filters.paiement == 'impayé' %}selected{% endif %}>Impayé</option>
-                        </select>
-                    </div>
-                    {% endif %}
-                    <div class="form-group">
-                        <label>Sérieux</label>
-                        <select name="serieux" class="form-control">
-                            <option value="">Tous</option>
-                            <option value="sérieux" {% if filters.serieux == 'sérieux' %}selected{% endif %}>Sérieux</option>
-                            <option value="non sérieux" {% if filters.serieux == 'non sérieux' %}selected{% endif %}>Non sérieux</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label>Ville</label>
-                        <input type="text" name="ville" class="form-control" value="{{ filters.ville }}" placeholder="Ville...">
-                    </div>
-                    <div class="form-group">
-                        <label>Date RDV</label>
-                        <input type="date" name="date_rdv" class="form-control" value="{{ filters.date_rdv }}">
-                    </div>
-                </div>
-                <div class="filter-actions">
-                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Filtrer</button>
-                    <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline"><i class="fa-solid fa-rotate-left"></i> Réinitialiser</a>
-                    <a href="{{ url_for('main.export_csv') }}" class="btn btn-success">
-                        <i class="fa-solid fa-file-csv"></i> Export CSV
-                    </a>
-                    {% if can_edit_patients %}
-                    <button type="button" class="btn btn-primary" onclick="openModal('addPatientModal')">
-                        <i class="fa-solid fa-user-plus"></i> Nouveau patient
-                    </button>
-                    {% endif %}
-                </div>
-            </form>
+        <div class="card-body">
+            <div class="chart-wrap chart-wrap-sm"><canvas id="trendChart"></canvas></div>
         </div>
     </div>
 
@@ -130,6 +65,12 @@
             </button>
             {% endif %}
         </div>
+        <div class="agenda-kpi-strip">
+            <div class="agenda-kpi"><span class="agenda-kpi-value">{{ rdv_today }}</span><span class="agenda-kpi-label">RDV actifs</span></div>
+            <div class="agenda-kpi agenda-kpi-green"><span class="agenda-kpi-value">{{ rdv_today_fulfilled }}</span><span class="agenda-kpi-label">Honorés</span></div>
+            <div class="agenda-kpi agenda-kpi-orange"><span class="agenda-kpi-value">{{ rdv_today_cancelled }}</span><span class="agenda-kpi-label">Annulés</span></div>
+            <div class="agenda-kpi agenda-kpi-red"><span class="agenda-kpi-value">{{ rdv_today_noshow }}</span><span class="agenda-kpi-label">Absences</span></div>
+        </div>
         <div class="card-body p-0">
             {% if rdvs_today %}
             <table class="table">
@@ -137,6 +78,7 @@
                     <tr>
                         <th>Heure</th>
                         <th>Patient</th>
+                        {% if not is_medecin_user %}<th>Médecin</th>{% endif %}
                         <th>Motif</th>
                         <th>Notes</th>
                         {% if can_manage_rdv %}<th>Actions</th>{% endif %}
@@ -144,17 +86,50 @@
                 </thead>
                 <tbody>
                     {% for rdv in rdvs_today %}
-                    <tr>
+                    <tr class="{% if rdv.fulfilled %}rdv-fulfilled{% elif rdv.cancelled %}rdv-cancelled{% endif %}">
                         <td><strong>{{ rdv.date_rdv.strftime('%H:%M') }}</strong></td>
-                        <td>{{ rdv.patient.nom }} {{ rdv.patient.prenom }}</td>
+                        <td>
+                            {{ rdv.patient.nom }} {{ rdv.patient.prenom }}
+                            {% if rdv.patient.serieux == 'non sérieux' %}
+                            <span class="badge badge-orange" title="Patient marqué non sérieux">⚡</span>
+                            {% endif %}
+                            {% if rdv.patient.paiement == 'impayé' and can_view_paiement %}
+                            <span class="badge badge-red" title="Paiement en attente">⚠ Impayé</span>
+                            {% endif %}
+                            {% if rdv.fulfilled %}
+                            <span class="badge badge-green" title="Honoré le {{ rdv.fulfilled_at.strftime('%d/%m/%Y %H:%M') if rdv.fulfilled_at else '' }}">
+                                <i class="fa-solid fa-check"></i> Honoré
+                            </span>
+                            {% elif rdv.cancelled %}
+                            <span class="badge badge-red" title="Annulé le {{ rdv.cancelled_at.strftime('%d/%m/%Y %H:%M') if rdv.cancelled_at else '' }}">
+                                <i class="fa-solid fa-ban"></i> Annulé
+                            </span>
+                            {% endif %}
+                        </td>
+                        {% if not is_medecin_user %}
+                        <td>
+                            {% if rdv.medecin %}
+                            <i class="fa-solid fa-user-doctor"></i>
+                            {{ rdv.medecin.full_name or rdv.medecin.username }}
+                            {% else %}<span class="text-muted">—</span>{% endif %}
+                        </td>
+                        {% endif %}
                         <td>{{ rdv.motif or '—' }}</td>
                         <td>{{ rdv.notes or '—' }}</td>
                         {% if can_manage_rdv %}
-                        <td>
-                            <form method="POST" action="{{ url_for('main.delete_rdv', rdv_id=rdv.id) }}"
-                                  onsubmit="return confirm('Supprimer ce RDV ?')">
-                                <button type="submit" class="btn btn-sm btn-danger">
-                                    <i class="fa-solid fa-trash"></i>
+                        <td class="actions-cell">
+                            <form method="POST" action="{{ url_for('main.toggle_rdv_fulfilled', rdv_id=rdv.id) }}">
+                                <button type="submit"
+                                        class="btn btn-sm {% if rdv.fulfilled %}btn-outline{% else %}btn-success{% endif %}"
+                                        title="{% if rdv.fulfilled %}Annuler l'honoré{% else %}Marquer comme honoré{% endif %}">
+                                    <i class="fa-solid {% if rdv.fulfilled %}fa-rotate-left{% else %}fa-check{% endif %}"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('main.toggle_rdv_cancelled', rdv_id=rdv.id) }}">
+                                <button type="submit"
+                                        class="btn btn-sm {% if rdv.cancelled %}btn-outline{% else %}btn-danger{% endif %}"
+                                        title="{% if rdv.cancelled %}Réactiver le RDV{% else %}Annuler le RDV{% endif %}">
+                                    <i class="fa-solid {% if rdv.cancelled %}fa-rotate-left{% else %}fa-ban{% endif %}"></i>
                                 </button>
                             </form>
                         </td>
@@ -171,356 +146,67 @@
             {% endif %}
         </div>
     </div>
-
-    <!-- Patients Table -->
-    <div class="card">
-        <div class="card-header">
-            <h3><i class="fa-solid fa-users"></i> Patients ({{ patients|length }})</h3>
-        </div>
-        <div class="card-body p-0">
-            {% if patients %}
-            <div class="table-responsive">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>Nom / Prénom</th>
-                        <th>Âge</th>
-                        <th>Sexe</th>
-                        <th>Téléphone</th>
-                        <th>Ville</th>
-                        <th>Statut</th>
-                        {% if can_view_paiement %}<th>Paiement</th>{% endif %}
-                        <th>Sérieux</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for p in patients %}
-                    <tr>
-                        <td>
-                            <strong>{{ p.nom }}</strong> {{ p.prenom }}
-                        </td>
-                        <td>{{ p.age }} ans</td>
-                        <td>
-                            {% if p.sexe == 'M' %}
-                            <span class="badge badge-blue">♂ M</span>
-                            {% elif p.sexe == 'F' %}
-                            <span class="badge badge-pink">♀ F</span>
-                            {% else %}—{% endif %}
-                        </td>
-                        <td>{{ p.telephone or '—' }}</td>
-                        <td>{{ p.ville or '—' }}</td>
-                        <td>
-                            {% if p.statut == 'actif' %}
-                            <span class="badge badge-green">✓ Actif</span>
-                            {% elif p.statut == 'blacklisté' %}
-                            <span class="badge badge-red">✗ Blacklisté</span>
-                            {% else %}
-                            <span class="badge badge-yellow">⏳ En attente</span>
-                            {% endif %}
-                        </td>
-                        {% if can_view_paiement %}
-                        <td>
-                            {% if p.paiement == 'payé' %}
-                            <span class="badge badge-green">💰 Payé</span>
-                            {% elif p.paiement == 'impayé' %}
-                            <span class="badge badge-red">⚠ Impayé</span>
-                            {% else %}—{% endif %}
-                        </td>
-                        {% endif %}
-                        <td>
-                            {% if p.serieux == 'sérieux' %}
-                            <span class="badge badge-blue">⭐ Sérieux</span>
-                            {% elif p.serieux == 'non sérieux' %}
-                            <span class="badge badge-orange">⚡ Non sérieux</span>
-                            {% else %}—{% endif %}
-                        </td>
-                        <td class="actions-cell">
-                            {% if can_manage_rdv %}
-                            <button class="btn btn-sm btn-primary"
-                                    onclick="openRdvModal({{ p.id }}, '{{ p.nom }} {{ p.prenom }}')"
-                                    title="Ajouter RDV">
-                                <i class="fa-solid fa-calendar-plus"></i>
-                            </button>
-                            {% endif %}
-                            {% if can_edit_patients %}
-                            <button class="btn btn-sm btn-warning"
-                                    onclick="openEditPatientModal({{ p.id }})"
-                                    title="Modifier">
-                                <i class="fa-solid fa-pen"></i>
-                            </button>
-                            {% endif %}
-                            {% if can_delete_patients %}
-                            <form method="POST" action="{{ url_for('main.delete_patient', patient_id=p.id) }}"
-                                  style="display:inline;"
-                                  onsubmit="return confirm('Supprimer ce patient et tous ses RDV ?')">
-                                <button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </form>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            </div>
-            {% else %}
-            <div class="empty-state">
-                <i class="fa-solid fa-users-slash"></i>
-                <p>Aucun patient trouvé.</p>
-            </div>
-            {% endif %}
-        </div>
-    </div>
 </div>
 
-<!-- Add Patient Modal -->
-{% if can_edit_patients %}
-<div id="addPatientModal" class="modal">
-    <div class="modal-dialog">
-        <div class="modal-header">
-            <h4><i class="fa-solid fa-user-plus"></i> Nouveau patient</h4>
-            <button onclick="closeModal('addPatientModal')" class="modal-close">×</button>
-        </div>
-        <form method="POST" action="{{ url_for('main.add_patient') }}">
-            <div class="modal-body">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Nom *</label>
-                        <input type="text" name="nom" class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Prénom</label>
-                        <input type="text" name="prenom" class="form-control">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Date de naissance *</label>
-                        <input type="date" name="date_naissance" class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Sexe</label>
-                        <select name="sexe" class="form-control">
-                            <option value="">—</option>
-                            <option value="M">Masculin</option>
-                            <option value="F">Féminin</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Téléphone</label>
-                        <input type="tel" name="telephone" class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>Ville</label>
-                        <input type="text" name="ville" class="form-control">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Adresse</label>
-                    <input type="text" name="adresse" class="form-control">
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Statut</label>
-                        <select name="statut" class="form-control">
-                            <option value="actif">Actif</option>
-                            <option value="en attente">En attente</option>
-                            <option value="blacklisté">Blacklisté</option>
-                        </select>
-                    </div>
-                    {% if can_edit_paiement %}
-                    <div class="form-group">
-                        <label>Paiement</label>
-                        <select name="paiement" class="form-control">
-                            <option value="">—</option>
-                            <option value="payé">Payé</option>
-                            <option value="impayé">Impayé</option>
-                        </select>
-                    </div>
-                    {% endif %}
-                    <div class="form-group">
-                        <label>Tag sérieux</label>
-                        <select name="serieux" class="form-control">
-                            <option value="">—</option>
-                            <option value="sérieux">Sérieux</option>
-                            <option value="non sérieux">Non sérieux</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" onclick="closeModal('addPatientModal')" class="btn btn-outline">Annuler</button>
-                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Enregistrer</button>
-            </div>
-        </form>
-    </div>
-</div>
+{% include 'partials/_rdv_modal.html' %}
 
-<!-- Edit Patient Modal -->
-<div id="editPatientModal" class="modal">
-    <div class="modal-dialog">
-        <div class="modal-header">
-            <h4><i class="fa-solid fa-pen"></i> Modifier le patient</h4>
-            <button onclick="closeModal('editPatientModal')" class="modal-close">×</button>
-        </div>
-        <form id="editPatientForm" method="POST" action="">
-            <div class="modal-body">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Nom *</label>
-                        <input type="text" name="nom" id="edit-nom" class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Prénom</label>
-                        <input type="text" name="prenom" id="edit-prenom" class="form-control">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Date de naissance *</label>
-                        <input type="date" name="date_naissance" id="edit-date_naissance" class="form-control" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Sexe</label>
-                        <select name="sexe" id="edit-sexe" class="form-control">
-                            <option value="">—</option>
-                            <option value="M">Masculin</option>
-                            <option value="F">Féminin</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Téléphone</label>
-                        <input type="tel" name="telephone" id="edit-telephone" class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label>Ville</label>
-                        <input type="text" name="ville" id="edit-ville" class="form-control">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Adresse</label>
-                    <input type="text" name="adresse" id="edit-adresse" class="form-control">
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Statut</label>
-                        <select name="statut" id="edit-statut" class="form-control">
-                            <option value="actif">Actif</option>
-                            <option value="en attente">En attente</option>
-                            <option value="blacklisté">Blacklisté</option>
-                        </select>
-                    </div>
-                    {% if can_edit_paiement %}
-                    <div class="form-group">
-                        <label>Paiement</label>
-                        <select name="paiement" id="edit-paiement" class="form-control">
-                            <option value="">—</option>
-                            <option value="payé">Payé</option>
-                            <option value="impayé">Impayé</option>
-                        </select>
-                    </div>
-                    {% endif %}
-                    <div class="form-group">
-                        <label>Tag sérieux</label>
-                        <select name="serieux" id="edit-serieux" class="form-control">
-                            <option value="">—</option>
-                            <option value="sérieux">Sérieux</option>
-                            <option value="non sérieux">Non sérieux</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" onclick="closeModal('editPatientModal')" class="btn btn-outline">Annuler</button>
-                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Mettre à jour</button>
-            </div>
-        </form>
-    </div>
-</div>
-{% endif %}
-
-<!-- Add RDV Modal -->
-{% if can_manage_rdv %}
-<div id="addRdvModal" class="modal">
-    <div class="modal-dialog modal-sm">
-        <div class="modal-header">
-            <h4><i class="fa-solid fa-calendar-plus"></i> Nouveau rendez-vous</h4>
-            <button onclick="closeModal('addRdvModal')" class="modal-close">×</button>
-        </div>
-        <form method="POST" action="{{ url_for('main.add_rdv') }}">
-            <div class="modal-body">
-                <div class="form-group">
-                    <label>Patient *</label>
-                    <select name="patient_id" id="rdv-patient-select" class="form-control" required>
-                        <option value="">Sélectionner un patient...</option>
-                        {% for p in patients %}
-                        <option value="{{ p.id }}">{{ p.nom }} {{ p.prenom }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label>Date et heure *</label>
-                    <input type="datetime-local" name="date_rdv" class="form-control" required>
-                </div>
-                <div class="form-group">
-                    <label>Motif</label>
-                    <input type="text" name="motif" class="form-control" placeholder="Ex: Consultation, Vaccin...">
-                </div>
-                <div class="form-group">
-                    <label>Notes</label>
-                    <textarea name="notes" class="form-control" rows="2"></textarea>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" onclick="closeModal('addRdvModal')" class="btn btn-outline">Annuler</button>
-                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-save"></i> Enregistrer</button>
-            </div>
-        </form>
-    </div>
-</div>
-{% endif %}
+<script id="trend-chart-data" type="application/json">{{ trend_chart|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}
 <script>
-function toggleFilters() {
-    const panel = document.getElementById('filter-panel');
-    const chevron = document.getElementById('filter-chevron');
-    panel.style.display = panel.style.display === 'none' ? '' : 'none';
-    chevron.classList.toggle('fa-chevron-down');
-    chevron.classList.toggle('fa-chevron-up');
-}
+(function () {
+    function build() {
+        if (typeof Chart === 'undefined') return requestAnimationFrame(build);
+        Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+        Chart.defaults.color = '#475569';
 
-function openRdvModal(patientId, patientName) {
-    openModal('addRdvModal');
-    const sel = document.getElementById('rdv-patient-select');
-    if (sel) sel.value = patientId;
-}
+        const data = JSON.parse(document.getElementById('trend-chart-data').textContent);
+        const ctx = document.getElementById('trendChart').getContext('2d');
 
-function openEditPatientModal(patientId) {
-    fetch('/patients/' + patientId + '/json')
-        .then(r => r.json())
-        .then(data => {
-            document.getElementById('editPatientForm').action = '/patients/' + patientId + '/edit';
-            document.getElementById('edit-nom').value = data.nom || '';
-            document.getElementById('edit-prenom').value = data.prenom || '';
-            document.getElementById('edit-date_naissance').value = data.date_naissance || '';
-            document.getElementById('edit-sexe').value = data.sexe || '';
-            document.getElementById('edit-telephone').value = data.telephone || '';
-            document.getElementById('edit-adresse').value = data.adresse || '';
-            document.getElementById('edit-ville').value = data.ville || '';
-            document.getElementById('edit-statut').value = data.statut || 'actif';
-            const paiementEl = document.getElementById('edit-paiement');
-            if (paiementEl) paiementEl.value = data.paiement || '';
-            document.getElementById('edit-serieux').value = data.serieux || '';
-            openModal('editPatientModal');
+        const grad = ctx.createLinearGradient(0, 0, 0, 200);
+        grad.addColorStop(0, 'rgba(79,70,229,0.30)');
+        grad.addColorStop(1, 'rgba(79,70,229,0.02)');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: 'RDV (hors annulés)',
+                    data: data.data,
+                    borderColor: '#4f46e5',
+                    backgroundColor: grad,
+                    tension: 0.35,
+                    fill: true,
+                    pointRadius: 3,
+                    pointBackgroundColor: '#4f46e5',
+                }],
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { mode: 'index', intersect: false },
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            maxRotation: 0,
+                            callback: function (v) {
+                                const lab = this.getLabelForValue(v);
+                                return lab ? lab.slice(8) + '/' + lab.slice(5, 7) : '';
+                            },
+                        },
+                    },
+                    y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { precision: 0 }, beginAtZero: true },
+                },
+            },
         });
-}
+    }
+    document.addEventListener('DOMContentLoaded', build);
+})();
 </script>
 {% endblock %}

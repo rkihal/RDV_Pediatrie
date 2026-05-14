@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Rappel vaccinal — Rapports{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h2><i class="fa-solid fa-syringe"></i> Rappel vaccinal</h2>
+        <div class="page-actions">
+            <a class="btn btn-sm btn-outline" href="{{ url_for('main.rapports_index') }}">
+                <i class="fa-solid fa-arrow-left"></i> Rapports
+            </a>
+            <a class="btn btn-sm btn-success" href="{{ url_for('main.rapport_rappel_vaccinal_csv') }}">
+                <i class="fa-solid fa-file-csv"></i> Export CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <p class="text-muted" style="margin: 0;">
+                <i class="fa-solid fa-circle-info"></i>
+                Nourrissons de <strong>moins de 24 mois</strong>, <strong>statut actif</strong>,
+                sans rendez-vous vaccinal honoré au cours des <strong>90 derniers jours</strong>.
+                Triés du plus jeune au plus âgé.
+            </p>
+            <p class="text-muted form-help">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                La détection repose sur la recherche par mots-clés dans le motif (texte libre).
+                Un vaccin saisi sans le mot « vaccin » ou un nom de vaccin connu ne sera pas détecté.
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-list"></i> {{ rows|length }} patient(s) à rappeler</h3>
+        </div>
+        <div class="card-body p-0">
+            {% if rows %}
+            <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Âge (mois)</th>
+                        <th>Téléphone</th>
+                        <th>Ville</th>
+                        <th>Dernier RDV vaccin</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td><strong>{{ r.patient.nom }}</strong> {{ r.patient.prenom or '' }}</td>
+                        <td>
+                            <span class="badge {% if r.age_months < 6 %}badge-red{% elif r.age_months < 12 %}badge-orange{% else %}badge-blue{% endif %}">
+                                {{ r.age_months }} mois
+                            </span>
+                        </td>
+                        <td>
+                            {% if r.patient.telephone %}
+                            <a href="tel:{{ r.patient.telephone }}">{{ r.patient.telephone }}</a>
+                            {% else %}<span class="text-muted">—</span>{% endif %}
+                        </td>
+                        <td>{{ r.patient.ville or '—' }}</td>
+                        <td>
+                            {% if r.last_vaccin_at %}
+                                {{ r.last_vaccin_at.strftime('%d/%m/%Y') }}
+                            {% else %}
+                                <span class="badge badge-red">Aucun</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-circle-check"></i>
+                <p>Aucun nourrisson en retard de visite vaccinale.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Rapports — Cabinet Pédiatrique{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h2><i class="fa-solid fa-chart-line"></i> Rapports</h2>
+    </div>
+
+    <div class="report-cards">
+        <a class="report-card" href="{{ url_for('main.rapport_rappel_vaccinal') }}">
+            <div class="report-card-icon report-icon-blue"><i class="fa-solid fa-syringe"></i></div>
+            <div>
+                <h3>Rappel vaccinal</h3>
+                <p>Nourrissons de moins de 24 mois sans visite vaccinale récente.</p>
+            </div>
+        </a>
+
+        <a class="report-card" href="{{ url_for('main.rapport_perdus_de_vue') }}">
+            <div class="report-card-icon report-icon-orange"><i class="fa-solid fa-user-clock"></i></div>
+            <div>
+                <h3>Patients perdus de vue</h3>
+                <p>Patients pédiatriques actifs sans rendez-vous honoré depuis 12 mois.</p>
+            </div>
+        </a>
+
+        <a class="report-card" href="{{ url_for('main.rapport_performance_medecins') }}">
+            <div class="report-card-icon report-icon-green"><i class="fa-solid fa-user-doctor"></i></div>
+            <div>
+                <h3>Performance par médecin</h3>
+                <p>RDV totaux, honorés, annulés, absences et taux de présence par médecin sur la période choisie.</p>
+            </div>
+        </a>
+    </div>
+</div>
+{% endblock %}

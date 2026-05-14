@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+{% block title %}Patients — Cabinet Pédiatrique{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <div class="page-header">
+        <h2><i class="fa-solid fa-users"></i> Patients</h2>
+        <div class="page-actions">
+            <a href="{{ url_for('main.export_csv') }}" class="btn btn-success btn-sm">
+                <i class="fa-solid fa-file-csv"></i> Export CSV
+            </a>
+            {% if can_edit_patients %}
+            <button class="btn btn-primary btn-sm" onclick="openModal('addPatientModal')">
+                <i class="fa-solid fa-user-plus"></i> Nouveau patient
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Autocomplete search bar -->
+    <div class="card">
+        <div class="card-body">
+            <label class="form-label"><i class="fa-solid fa-magnifying-glass"></i> Recherche rapide</label>
+            <div class="autocomplete" id="patient-search-autocomplete">
+                <input type="text"
+                       id="patient-search-input"
+                       class="form-control"
+                       placeholder="Rechercher par nom, prénom ou téléphone..."
+                       autocomplete="off">
+                <input type="hidden" id="patient-search-id">
+                <ul class="autocomplete-list" id="patient-search-results" role="listbox"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-filter"></i> Filtres</h3>
+            <button class="btn btn-sm btn-outline" onclick="toggleFilters()">
+                <i class="fa-solid fa-chevron-down" id="filter-chevron"></i>
+            </button>
+        </div>
+        <div id="filter-panel" class="card-body">
+            <form method="GET" action="{{ url_for('main.patients_list') }}">
+                <div class="filters-grid">
+                    <div class="form-group">
+                        <label>Nom / Prénom</label>
+                        <input type="text" name="nom" class="form-control" value="{{ filters.nom }}" placeholder="Recherche...">
+                    </div>
+                    <div class="form-group">
+                        <label>Âge min</label>
+                        <input type="number" name="age_min" class="form-control" value="{{ filters.age_min }}" min="0" max="120">
+                    </div>
+                    <div class="form-group">
+                        <label>Âge max</label>
+                        <input type="number" name="age_max" class="form-control" value="{{ filters.age_max }}" min="0" max="120">
+                    </div>
+                    <div class="form-group">
+                        <label>Statut</label>
+                        <select name="statut" class="form-control">
+                            <option value="">Tous</option>
+                            <option value="actif" {% if filters.statut == 'actif' %}selected{% endif %}>Actif</option>
+                            <option value="blacklisté" {% if filters.statut == 'blacklisté' %}selected{% endif %}>Blacklisté</option>
+                            <option value="en attente" {% if filters.statut == 'en attente' %}selected{% endif %}>En attente</option>
+                        </select>
+                    </div>
+                    {% if can_view_paiement %}
+                    <div class="form-group">
+                        <label>Paiement</label>
+                        <select name="paiement" class="form-control">
+                            <option value="">Tous</option>
+                            <option value="payé" {% if filters.paiement == 'payé' %}selected{% endif %}>Payé</option>
+                            <option value="impayé" {% if filters.paiement == 'impayé' %}selected{% endif %}>Impayé</option>
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="form-group">
+                        <label>Sérieux</label>
+                        <select name="serieux" class="form-control">
+                            <option value="">Tous</option>
+                            <option value="sérieux" {% if filters.serieux == 'sérieux' %}selected{% endif %}>Sérieux</option>
+                            <option value="non sérieux" {% if filters.serieux == 'non sérieux' %}selected{% endif %}>Non sérieux</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Ville</label>
+                        <input type="text" name="ville" class="form-control" value="{{ filters.ville }}" placeholder="Ville...">
+                    </div>
+                    <div class="form-group">
+                        <label>Date RDV</label>
+                        <input type="date" name="date_rdv" class="form-control" value="{{ filters.date_rdv }}">
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary"><i class="fa-solid fa-search"></i> Filtrer</button>
+                    <a href="{{ url_for('main.patients_list') }}" class="btn btn-outline"><i class="fa-solid fa-rotate-left"></i> Réinitialiser</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Patients Table -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-users"></i> Patients ({{ patients|length }})</h3>
+        </div>
+        <div class="card-body p-0">
+            {% if patients %}
+            <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Nom / Prénom</th>
+                        <th>Âge</th>
+                        <th>Sexe</th>
+                        <th>Téléphone</th>
+                        <th>Ville</th>
+                        <th>Statut</th>
+                        {% if can_view_paiement %}<th>Paiement</th>{% endif %}
+                        <th>Sérieux</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="patients-tbody">
+                    {% for p in patients %}
+                    <tr data-patient-id="{{ p.id }}"
+                        data-search="{{ (p.nom ~ ' ' ~ (p.prenom or '') ~ ' ' ~ (p.telephone or '')) | lower }}">
+                        <td><strong>{{ p.nom }}</strong> {{ p.prenom }}</td>
+                        <td>{{ p.age }} ans</td>
+                        <td>
+                            {% if p.sexe == 'M' %}<span class="badge badge-blue">♂ M</span>
+                            {% elif p.sexe == 'F' %}<span class="badge badge-pink">♀ F</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ p.telephone or '—' }}</td>
+                        <td>{{ p.ville or '—' }}</td>
+                        <td>
+                            {% if p.statut == 'actif' %}<span class="badge badge-green">✓ Actif</span>
+                            {% elif p.statut == 'blacklisté' %}<span class="badge badge-red">✗ Blacklisté</span>
+                            {% else %}<span class="badge badge-yellow">⏳ En attente</span>
+                            {% endif %}
+                        </td>
+                        {% if can_view_paiement %}
+                        <td>
+                            {% if p.paiement == 'payé' %}<span class="badge badge-green">💰 Payé</span>
+                            {% elif p.paiement == 'impayé' %}<span class="badge badge-red">⚠ Impayé</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        {% endif %}
+                        <td>
+                            {% if p.serieux == 'sérieux' %}<span class="badge badge-blue">⭐ Sérieux</span>
+                            {% elif p.serieux == 'non sérieux' %}<span class="badge badge-orange">⚡ Non sérieux</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td class="actions-cell">
+                            {% if can_manage_rdv %}
+                            <button class="btn btn-sm btn-primary"
+                                    onclick="openRdvModal({{ p.id }}, '{{ p.nom }} {{ p.prenom }}')"
+                                    title="Ajouter RDV">
+                                <i class="fa-solid fa-calendar-plus"></i>
+                            </button>
+                            <a class="btn btn-sm btn-outline"
+                               href="{{ url_for('main.rdv_list', patient_id=p.id) }}"
+                               title="Voir RDV">
+                                <i class="fa-solid fa-calendar-days"></i>
+                            </a>
+                            {% endif %}
+                            {% if can_edit_patients %}
+                            <button class="btn btn-sm btn-warning"
+                                    onclick="openEditPatientModal({{ p.id }})"
+                                    title="Modifier">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            {% endif %}
+                            {% if can_delete_patients %}
+                            <form method="POST" action="{{ url_for('main.delete_patient', patient_id=p.id) }}"
+                                  style="display:inline;"
+                                  onsubmit="return confirm('Supprimer ce patient et tous ses RDV ?')">
+                                <button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-users-slash"></i>
+                <p>Aucun patient trouvé.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% include 'partials/_patient_modals.html' %}
+{% include 'partials/_rdv_modal.html' %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleFilters() {
+    const panel = document.getElementById('filter-panel');
+    const chevron = document.getElementById('filter-chevron');
+    panel.style.display = panel.style.display === 'none' ? '' : 'none';
+    chevron.classList.toggle('fa-chevron-down');
+    chevron.classList.toggle('fa-chevron-up');
+}
+
+// Live filter the on-page table as the user types in the quick-search.
+// Picking from the autocomplete jumps to and highlights that patient's row.
+document.addEventListener('DOMContentLoaded', function () {
+    const input = document.getElementById('patient-search-input');
+    const rows = Array.from(document.querySelectorAll('#patients-tbody tr'));
+
+    function applyFilter(q) {
+        const needle = (q || '').trim().toLowerCase();
+        rows.forEach(r => {
+            const hay = r.dataset.search || '';
+            r.style.display = !needle || hay.includes(needle) ? '' : 'none';
+        });
+    }
+
+    if (input) {
+        input.addEventListener('input', () => applyFilter(input.value));
+    }
+
+    attachPatientAutocomplete({
+        wrapId: 'patient-search-autocomplete',
+        inputId: 'patient-search-input',
+        hiddenId: 'patient-search-id',
+        listId: 'patient-search-results',
+        onSelect: function (p) {
+            applyFilter(input.value);
+            const row = document.querySelector(`tr[data-patient-id="${p.id}"]`);
+            if (row) {
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                row.classList.add('row-highlight');
+                setTimeout(() => row.classList.remove('row-highlight'), 1800);
+            }
+        },
+    });
+});
+</script>
+{% endblock %}

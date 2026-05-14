@@ -64,9 +64,15 @@ a:hover { text-decoration: underline; }
     font-size: 1.1rem;
     color: var(--primary);
     white-space: nowrap;
+    flex-shrink: 0;
 }
 .nav-brand i { font-size: 1.3rem; }
-.nav-links { display: flex; gap: .25rem; }
+.nav-links {
+    display: flex;
+    gap: .25rem;
+    flex-wrap: wrap;
+    min-width: 0;
+}
 .nav-link {
     display: flex;
     align-items: center;
@@ -76,6 +82,7 @@ a:hover { text-decoration: underline; }
     color: var(--text-muted);
     font-size: .875rem;
     font-weight: 500;
+    white-space: nowrap;
     transition: all .15s;
 }
 .nav-link:hover { background: var(--primary-light); color: var(--primary); text-decoration: none; }
@@ -85,6 +92,7 @@ a:hover { text-decoration: underline; }
     display: flex;
     align-items: center;
     gap: .75rem;
+    flex-shrink: 0;
 }
 .user-info {
     display: flex;
@@ -92,7 +100,9 @@ a:hover { text-decoration: underline; }
     gap: .4rem;
     font-size: .875rem;
     color: var(--text-muted);
+    white-space: nowrap;
 }
+.user-info .badge { flex-shrink: 0; }
 
 /* ── Main content ───────────────────────────────────────────── */
 .main-content { padding: 1.5rem; }
@@ -109,6 +119,33 @@ a:hover { text-decoration: underline; }
     display: flex;
     align-items: center;
     gap: .5rem;
+}
+.page-actions { display: flex; gap: .5rem; align-items: center; }
+
+/* When a row is selected from the quick autocomplete */
+.row-highlight {
+    animation: rowFlash 1.6s ease-out;
+}
+@keyframes rowFlash {
+    0%   { background: rgba(79, 70, 229, 0.18); }
+    100% { background: transparent; }
+}
+
+/* Stat cards behave as links cleanly */
+a.stat-card { text-decoration: none; color: inherit; cursor: pointer; }
+a.stat-card:hover { text-decoration: none; }
+
+.text-muted   { color: var(--text-muted); }
+.text-warning { color: var(--warning); }
+.form-help    { display: inline-block; margin-top: .35rem; font-size: .8rem; }
+
+/* Quick-search bar label */
+.form-label {
+    display: block;
+    font-size: .8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: .35rem;
 }
 
 /* ── Stats Grid ─────────────────────────────────────────────── */
@@ -249,6 +286,45 @@ textarea.form-control { resize: vertical; }
 }
 .input-addon:hover { background: var(--border); }
 
+.autocomplete { position: relative; }
+.autocomplete-list {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    z-index: 20;
+    margin: 0;
+    padding: .25rem 0;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+}
+.autocomplete-item {
+    padding: .45rem .75rem;
+    font-size: .875rem;
+    cursor: pointer;
+    color: var(--text);
+}
+.autocomplete-item:hover,
+.autocomplete-item.is-active {
+    background: var(--bg);
+}
+.autocomplete-meta {
+    color: var(--text-muted);
+    font-size: .8rem;
+}
+.autocomplete-empty {
+    padding: .45rem .75rem;
+    font-size: .875rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
 /* ── Buttons ────────────────────────────────────────────────── */
 .btn {
     display: inline-flex;
@@ -281,6 +357,160 @@ textarea.form-control { resize: vertical; }
 }
 .btn-outline:hover { background: var(--bg); color: var(--text); }
 .btn-sm { padding: .3rem .6rem; font-size: .8rem; }
+
+/* Icon-only buttons inside an actions cell: square, centered.
+   Restricted to .actions-cell so buttons that mix an icon with a text label
+   (e.g. "Nouveau RDV") are not collapsed into a 2 rem square. */
+.actions-cell .btn-sm {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+}
+.actions-cell .btn-sm i { font-size: .85rem; line-height: 1; }
+.actions-cell form { display: inline-flex; margin: 0; }
+
+/* ── Agenda KPI strip ───────────────────────────────────────── */
+.agenda-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border-bottom: 1px solid var(--border);
+}
+.agenda-kpi {
+    background: var(--surface);
+    padding: .9rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .15rem;
+    border-bottom: 3px solid transparent;
+}
+.agenda-kpi-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+}
+.agenda-kpi-label {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--text-muted);
+}
+.agenda-kpi-green  { border-bottom-color: var(--success); }
+.agenda-kpi-green  .agenda-kpi-value { color: var(--success); }
+.agenda-kpi-orange { border-bottom-color: var(--warning); }
+.agenda-kpi-orange .agenda-kpi-value { color: var(--warning); }
+.agenda-kpi-red    { border-bottom-color: var(--danger); }
+.agenda-kpi-red    .agenda-kpi-value { color: var(--danger); }
+@media (max-width: 640px) {
+    .agenda-kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── Report cards ──────────────────────────────────────────── */
+.report-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+}
+.report-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+}
+.report-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary);
+    text-decoration: none;
+}
+.report-card h3 { font-size: 1rem; font-weight: 600; margin: 0 0 .25rem 0; }
+.report-card p { font-size: .85rem; color: var(--text-muted); margin: 0; }
+.report-card-icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+.report-icon-blue   { background: var(--primary-light); color: var(--primary); }
+.report-icon-orange { background: var(--orange-light);  color: var(--orange); }
+.report-icon-green  { background: var(--success-light); color: var(--success); }
+
+/* Inline rate bar (presence %) */
+.rate-bar {
+    position: relative;
+    height: 1.4rem;
+    background: var(--bg);
+    border-radius: var(--radius);
+    overflow: hidden;
+    min-width: 8rem;
+}
+.rate-bar-fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--success-light);
+    border-right: 2px solid var(--success);
+    transition: width .3s;
+}
+.rate-bar-label {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--text);
+}
+
+th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ── Charts ─────────────────────────────────────────────────── */
+.chart-wrap { position: relative; height: 320px; }
+.chart-wrap-sm { height: 200px; }
+.chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+@media (max-width: 900px) {
+    .chart-grid { grid-template-columns: 1fr; }
+}
+
+/* Fulfilled appointment row */
+.rdv-fulfilled td { background: var(--success-light); }
+.rdv-fulfilled td:first-child,
+.rdv-fulfilled td:nth-child(3),
+.rdv-fulfilled td:nth-child(4) {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+
+/* Cancelled appointment row */
+.rdv-cancelled td { background: var(--danger-light); opacity: .8; }
+.rdv-cancelled td:first-child,
+.rdv-cancelled td:nth-child(2),
+.rdv-cancelled td:nth-child(3),
+.rdv-cancelled td:nth-child(4) {
+    text-decoration: line-through;
+    color: var(--text-muted);
+}
+.rdv-cancelled .badge { text-decoration: none; }
 .btn-block { width: 100%; justify-content: center; }
 
 /* ── Badges ─────────────────────────────────────────────────── */

@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rdv
+      POSTGRES_PASSWORD: rdv
+      POSTGRES_DB: rdv_pediatrie
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rdv -d rdv_pediatrie"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  app:
+    build: .
+    environment:
+      SECRET_KEY: local-dev-secret-change-me
+      DATABASE_URL: postgresql://rdv:rdv@postgres:5432/rdv_pediatrie
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:

@@ -32,10 +32,39 @@ PERMISSIONS = [
 ]
 
 
+def _ensure_rdv_columns():
+    """Add status columns to rendez_vous if missing (Postgres + SQLite)."""
+    from sqlalchemy import inspect, text
+    insp = inspect(db.engine)
+    cols = {c['name'] for c in insp.get_columns('rendez_vous')}
+    with db.engine.begin() as conn:
+        if 'fulfilled' not in cols:
+            conn.execute(text(
+                "ALTER TABLE rendez_vous ADD COLUMN fulfilled BOOLEAN NOT NULL DEFAULT FALSE"
+            ))
+        if 'fulfilled_at' not in cols:
+            conn.execute(text(
+                "ALTER TABLE rendez_vous ADD COLUMN fulfilled_at TIMESTAMP"
+            ))
+        if 'cancelled' not in cols:
+            conn.execute(text(
+                "ALTER TABLE rendez_vous ADD COLUMN cancelled BOOLEAN NOT NULL DEFAULT FALSE"
+            ))
+        if 'cancelled_at' not in cols:
+            conn.execute(text(
+                "ALTER TABLE rendez_vous ADD COLUMN cancelled_at TIMESTAMP"
+            ))
+        if 'medecin_id' not in cols:
+            conn.execute(text(
+                "ALTER TABLE rendez_vous ADD COLUMN medecin_id INTEGER REFERENCES users(id)"
+            ))
+
+
 def init_db():
     app = create_app()
     with app.app_context():
         db.create_all()
+        _ensure_rdv_columns()
 
         # Create roles
         for role_name in ('admin', 'medecin', 'secretaire'):

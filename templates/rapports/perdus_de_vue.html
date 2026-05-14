@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% block title %}Patients perdus de vue — Rapports{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h2><i class="fa-solid fa-user-clock"></i> Patients perdus de vue</h2>
+        <div class="page-actions">
+            <a class="btn btn-sm btn-outline" href="{{ url_for('main.rapports_index') }}">
+                <i class="fa-solid fa-arrow-left"></i> Rapports
+            </a>
+            <a class="btn btn-sm btn-success" href="{{ url_for('main.rapport_perdus_de_vue_csv', months=months) }}">
+                <i class="fa-solid fa-file-csv"></i> Export CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('main.rapport_perdus_de_vue') }}"
+                  style="display:flex; gap:.75rem; align-items:flex-end; flex-wrap:wrap;">
+                <div class="form-group" style="min-width: 220px;">
+                    <label>Seuil (mois sans RDV honoré)</label>
+                    <select name="months" class="form-control" onchange="this.form.submit()">
+                        {% for m in [3, 6, 12, 18, 24] %}
+                        <option value="{{ m }}" {% if months == m %}selected{% endif %}>{{ m }} mois</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+            <p class="text-muted" style="margin-top: .5rem;">
+                <i class="fa-solid fa-circle-info"></i>
+                Patients pédiatriques (&lt; 16 ans) <strong>actifs</strong> sans rendez-vous honoré
+                au cours des <strong>{{ months }} derniers mois</strong>. Les patients blacklistés sont exclus.
+                Triés du plus ancien dernier RDV au plus récent.
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-list"></i> {{ rows|length }} patient(s) à recontacter</h3>
+        </div>
+        <div class="card-body p-0">
+            {% if rows %}
+            <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>Âge</th>
+                        <th>Téléphone</th>
+                        <th>Ville</th>
+                        <th>Dernier RDV honoré</th>
+                        <th>Dernier motif</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td><strong>{{ r.patient.nom }}</strong> {{ r.patient.prenom or '' }}</td>
+                        <td>{{ r.patient.age }} ans</td>
+                        <td>
+                            {% if r.patient.telephone %}
+                            <a href="tel:{{ r.patient.telephone }}">{{ r.patient.telephone }}</a>
+                            {% else %}<span class="text-muted">—</span>{% endif %}
+                        </td>
+                        <td>{{ r.patient.ville or '—' }}</td>
+                        <td>
+                            {% if r.last_rdv_at %}
+                                {{ r.last_rdv_at.strftime('%d/%m/%Y') }}
+                            {% else %}
+                                <span class="badge badge-red">Aucun</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ r.last_motif or '—' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-circle-check"></i>
+                <p>Aucun patient perdu de vue sur cette période.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

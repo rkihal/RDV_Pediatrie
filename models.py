@@ -60,6 +60,16 @@ class Patient(db.Model):
         age = today.year - born.year - ((today.month, today.day) < (born.month, born.day))
         return age
 
+    @property
+    def age_months(self):
+        """Age in completed months — useful for nourrisson (<24 mo) cohorts."""
+        today = datetime.today().date()
+        born = self.date_naissance
+        months = (today.year - born.year) * 12 + (today.month - born.month)
+        if today.day < born.day:
+            months -= 1
+        return max(months, 0)
+
     def __repr__(self):
         return f'<Patient {self.nom} {self.prenom}>'
 
@@ -72,6 +82,13 @@ class RendezVous(db.Model):
     motif = db.Column(db.String(200))
     notes = db.Column(db.Text)
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
+    fulfilled = db.Column(db.Boolean, nullable=False, default=False)
+    fulfilled_at = db.Column(db.DateTime)
+    cancelled = db.Column(db.Boolean, nullable=False, default=False)
+    cancelled_at = db.Column(db.DateTime)
+    medecin_id = db.Column(db.Integer, db.ForeignKey('users.id'))
+
+    medecin = db.relationship('User', foreign_keys=[medecin_id])
 
     def __repr__(self):
         return f'<RendezVous {self.patient_id} {self.date_rdv}>'

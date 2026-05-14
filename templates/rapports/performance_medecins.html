@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+{% block title %}Performance par médecin — Rapports{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h2><i class="fa-solid fa-user-doctor"></i> Performance par médecin</h2>
+        <div class="page-actions">
+            <a class="btn btn-sm btn-outline" href="{{ url_for('main.rapports_index') }}">
+                <i class="fa-solid fa-arrow-left"></i> Rapports
+            </a>
+            <a class="btn btn-sm btn-success"
+               href="{{ url_for('main.rapport_performance_medecins_csv',
+                               period=period, date_from=date_from_str, date_to=date_to_str) }}">
+                <i class="fa-solid fa-file-csv"></i> Export CSV
+            </a>
+        </div>
+    </div>
+
+    <!-- Period filter -->
+    <div class="card">
+        <div class="card-body">
+            <form method="GET" action="{{ url_for('main.rapport_performance_medecins') }}"
+                  style="display:flex; gap:.75rem; align-items:flex-end; flex-wrap:wrap;">
+                <div class="form-group" style="min-width: 200px;">
+                    <label>Période</label>
+                    <select name="period" class="form-control" onchange="
+                        document.getElementById('custom-dates').style.display =
+                            this.value === 'custom' ? 'flex' : 'none';
+                    ">
+                        {% for key, lab in period_labels %}
+                        <option value="{{ key }}" {% if period == key %}selected{% endif %}>{{ lab }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div id="custom-dates"
+                     style="display: {% if period == 'custom' %}flex{% else %}none{% endif %}; gap:.75rem;">
+                    <div class="form-group">
+                        <label>Du</label>
+                        <input type="date" name="date_from" class="form-control" value="{{ date_from_str }}">
+                    </div>
+                    <div class="form-group">
+                        <label>Au</label>
+                        <input type="date" name="date_to" class="form-control" value="{{ date_to_str }}">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fa-solid fa-search"></i> Appliquer
+                </button>
+            </form>
+            <p class="text-muted" style="margin-top: .75rem;">
+                <i class="fa-solid fa-calendar"></i>
+                Du <strong>{{ d_from.strftime('%d/%m/%Y') }}</strong>
+                au <strong>{{ d_to.strftime('%d/%m/%Y') }}</strong>.
+            </p>
+        </div>
+    </div>
+
+    <!-- Totals KPI strip -->
+    {% if rows %}
+    <div class="card" style="margin-bottom: 1rem;">
+        <div class="agenda-kpi-strip" style="grid-template-columns: repeat(5, 1fr);">
+            <div class="agenda-kpi">
+                <span class="agenda-kpi-value">{{ totals.total }}</span>
+                <span class="agenda-kpi-label">RDV totaux</span>
+            </div>
+            <div class="agenda-kpi agenda-kpi-green">
+                <span class="agenda-kpi-value">{{ totals.fulfilled }}</span>
+                <span class="agenda-kpi-label">Honorés</span>
+            </div>
+            <div class="agenda-kpi agenda-kpi-orange">
+                <span class="agenda-kpi-value">{{ totals.cancelled }}</span>
+                <span class="agenda-kpi-label">Annulés</span>
+            </div>
+            <div class="agenda-kpi agenda-kpi-red">
+                <span class="agenda-kpi-value">{{ totals.noshow }}</span>
+                <span class="agenda-kpi-label">Absences</span>
+            </div>
+            <div class="agenda-kpi">
+                <span class="agenda-kpi-value">
+                    {% if totals.presence_rate is not none %}{{ '%.1f' % totals.presence_rate }}%{% else %}—{% endif %}
+                </span>
+                <span class="agenda-kpi-label">Taux présence</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Charts -->
+    {% if rows and totals.total > 0 %}
+    <div class="chart-grid">
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-chart-column"></i> Statut des RDV par médecin</h3>
+            </div>
+            <div class="card-body">
+                <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">
+                <h3><i class="fa-solid fa-chart-line"></i> Volume quotidien (hors annulés)</h3>
+            </div>
+            <div class="card-body">
+                <div class="chart-wrap"><canvas id="timelineChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Per-médecin table -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fa-solid fa-list"></i> Détail par médecin ({{ rows|length }})</h3>
+        </div>
+        <div class="card-body p-0">
+            {% if rows %}
+            <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Médecin</th>
+                        <th class="num">RDV</th>
+                        <th class="num">Honorés</th>
+                        <th class="num">Annulés</th>
+                        <th class="num">Absences</th>
+                        <th class="num">Patients uniques</th>
+                        <th>Taux de présence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                    <tr>
+                        <td><strong><i class="fa-solid fa-user-doctor"></i> {{ r.display_name }}</strong></td>
+                        <td class="num">{{ r.total }}</td>
+                        <td class="num"><span class="badge badge-green">{{ r.fulfilled }}</span></td>
+                        <td class="num">
+                            {% if r.cancelled %}<span class="badge badge-orange">{{ r.cancelled }}</span>{% else %}0{% endif %}
+                        </td>
+                        <td class="num">
+                            {% if r.noshow %}<span class="badge badge-red">{{ r.noshow }}</span>{% else %}0{% endif %}
+                        </td>
+                        <td class="num">{{ r.unique_patients }}</td>
+                        <td>
+                            {% if r.presence_rate is not none %}
+                            <div class="rate-bar">
+                                <div class="rate-bar-fill" style="width: {{ '%.0f' % r.presence_rate }}%;"></div>
+                                <span class="rate-bar-label">{{ '%.1f' % r.presence_rate }}%</span>
+                            </div>
+                            {% else %}<span class="text-muted">—</span>{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fa-solid fa-chart-bar"></i>
+                <p>Aucun médecin enregistré, ou aucune activité sur la période.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if rows and totals.total > 0 %}
+<script id="status-chart-data" type="application/json">{{ status_chart|tojson }}</script>
+<script id="timeline-chart-data" type="application/json">{{ timeline_chart|tojson }}</script>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if rows and totals.total > 0 %}
+<script>
+(function () {
+    const PALETTE = ['#4f46e5', '#16a34a', '#f59e0b', '#dc2626', '#0ea5e9', '#a855f7'];
+
+    function readJson(id) {
+        const el = document.getElementById(id);
+        return el ? JSON.parse(el.textContent) : null;
+    }
+
+    function buildCharts() {
+        if (typeof Chart === 'undefined') {
+            // Chart.js still loading — try again next frame.
+            return requestAnimationFrame(buildCharts);
+        }
+
+        Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+        Chart.defaults.font.size = 12;
+        Chart.defaults.color = '#475569';
+
+        // ── Status breakdown (stacked horizontal bar) ──
+        const status = readJson('status-chart-data');
+        if (status && status.labels.length) {
+            new Chart(document.getElementById('statusChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: status.labels,
+                    datasets: [
+                        { label: 'Honorés',  data: status.fulfilled, backgroundColor: '#16a34a', borderRadius: 4 },
+                        { label: 'Annulés',  data: status.cancelled, backgroundColor: '#f59e0b', borderRadius: 4 },
+                        { label: 'Absences', data: status.noshow,    backgroundColor: '#dc2626', borderRadius: 4 },
+                    ],
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12 } },
+                        tooltip: { mode: 'index', intersect: false },
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { precision: 0 } },
+                        y: { stacked: true, grid: { display: false } },
+                    },
+                },
+            });
+        }
+
+        // ── Daily volume timeline (multi-line) ──
+        const timeline = readJson('timeline-chart-data');
+        if (timeline && timeline.labels.length) {
+            const datasets = timeline.datasets.map((s, i) => {
+                const color = PALETTE[i % PALETTE.length];
+                return {
+                    label: s.name,
+                    data: s.data,
+                    borderColor: color,
+                    backgroundColor: color + '22',
+                    tension: 0.3,
+                    pointRadius: 0,
+                    pointHoverRadius: 4,
+                    fill: timeline.datasets.length === 1,
+                };
+            });
+            new Chart(document.getElementById('timelineChart').getContext('2d'), {
+                type: 'line',
+                data: { labels: timeline.labels, datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, boxHeight: 12 } },
+                        tooltip: { mode: 'index', intersect: false },
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                maxRotation: 0,
+                                autoSkip: true,
+                                maxTicksLimit: 10,
+                                callback: function (val) {
+                                    const lab = this.getLabelForValue(val);
+                                    // 'YYYY-MM-DD' → 'DD/MM'
+                                    return lab ? lab.slice(8) + '/' + lab.slice(5, 7) : '';
+                                },
+                            },
+                        },
+                        y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { precision: 0 }, beginAtZero: true },
+                    },
+                },
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', buildCharts);
+})();
+</script>
+{% endif %}
+{% endblock %}
